@@ -24,11 +24,12 @@ SECRET_KEY = 'django-insecure-j+q5!o75%tx*5#4*@+kl@ve%fnj@7auk)j(i_m-0(gzrd--)o@
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
-ALLOWED_HOSTS = ['batyrbekboni.pythonanywhere.com']
+ALLOWED_HOSTS = ['batyrbekboni.pythonanywhere.com', '127.0.0.1', 'localhost']
 CSRF_TRUSTED_ORIGINS = ['https://batyrbekboni.pythonanywhere.com']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['batyrbekboni.pythonanywhere.com', '127.0.0.1', 'localhost']
+CSRF_TRUSTED_ORIGINS = ['https://batyrbekboni.pythonanywhere.com']
 
 
 # Application definition
