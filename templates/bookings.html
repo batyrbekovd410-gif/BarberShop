@@ -1,0 +1,54 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="refresh" content="30">
+    <title>Записи клиентов</title>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<header class="header">
+    <a href="/" class="logo">BARBER<span>.</span></a>
+    <nav>
+        <a href="/">На сайт</a>
+        <a href="/zakazy/">Заказы</a>
+        <a href="/admin/">Админка</a>
+    </nav>
+</header>
+
+
+<section class="section orders">
+    <h2>Записи клиентов</h2>
+    <p class="muted">Всего записей: {{ bookings|length }}. Страница обновляется сама каждые 30 секунд.</p>
+
+    <div class="orders-list">
+        {% for b in bookings %}
+        <div class="order">
+            <div class="order-date">
+                <strong>{{ b.date|date:"d.m.Y" }}</strong>
+                <span>{{ b.time|time:"H:i" }}</span>
+            </div>
+            <div class="order-info">
+                <h3>{{ b.client_name }}</h3>
+                <p>📞 <a href="tel:{{ b.phone }}">{{ b.phone }}</a></p>
+                <p>✂️ {{ b.service }}</p>
+                <p>👤 {% if b.barber %}{{ b.barber }}{% else %}Любой мастер{% endif %}</p>
+            </div>
+            <form method="post" action="{% url 'booking_arrived' b.pk %}"
+                  onsubmit="return confirm('Клиент пришёл? Запись будет удалена.');">
+                {% csrf_token %}
+                <button type="submit" class="btn-sent">Пришёл</button>
+            </form>
+        </div>
+        {% empty %}
+        <p class="muted">Пока записей нет.</p>
+        {% endfor %}
+    </div>
+</section>
+
+</body>
+</html>

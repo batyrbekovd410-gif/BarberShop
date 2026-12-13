@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="hero">
+  <h1>AibaPeri</h1><p>{{ t.sub }}</p>
+  <a class="btn" href="#book">{{ t.cta }}</a> <a class="btn g" href="{% url 'shop' %}">🛍 {{ t.shop }}</a>
+</div>
+
+<section id="svc"><h2>{{ t.svc }}</h2><p class="sub">{{ t.svc2 }}</p>
+  <div class="grid">{% for s in services %}
+    <div class="card"><div class="e">{{ s.emoji }}</div><h3>{{ s.l_name }}</h3>
+      <div class="m">{{ s.minutes }} {{ t.mins }}</div><b>{{ s.price }} {{ t.cur }}</b></div>
+  {% endfor %}</div></section>
+
+<section id="team"><h2>{{ t.team }}</h2><p class="sub"></p>
+  <div class="grid">{% for b in barbers %}
+    <div class="card"><div class="e">💈</div><h3>{{ b.name }}</h3><div class="m">{{ b.l_about }}</div></div>
+  {% endfor %}</div></section>
+
+<section id="book"><h2>{{ t.book }}</h2><p class="sub">{{ t.svc2 }}</p>
+  <form method="post" class="bk" id="bf">{% csrf_token %}
+    {{ form.non_field_errors }}
+    {{ form.service }}{{ form.service.errors }}
+    {{ form.barber }}{{ form.barber.errors }}
+    {{ form.date }}{{ form.date.errors }}
+    <div class="slots" id="sl"></div>
+    <input type="hidden" name="time" id="id_time" value="{{ form.time.value|default:'' }}">
+    {{ form.time.errors }}
+    <input name="client_name" placeholder="{{ t.nm }}" required value="{{ form.client_name.value|default:'' }}">
+    <input name="phone" type="tel" placeholder="{{ t.ph }}" required value="{{ form.phone.value|default:'' }}">
+    <button class="wide">{{ t.cta }}</button>
+  </form></section>
+
+<section id="cont"><h2>{{ t.cont }}</h2>
+  <p class="sub">{{ t.addrl }}<br>{{ t.hrs }}<br>+996 700 000 000</p></section>
+<footer>© 2026 AibaPeri</footer>
+{{ slots|json_script:"slots-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SLOTS = JSON.parse($('#slots-data').textContent);
+const bar = $('#id_barber'), dat = $('#id_date'), tm = $('#id_time'), sl = $('#sl');
+let taken = [];
+function drawSlots() {
+  sl.innerHTML = SLOTS.filter(h => !taken.includes(h)).map(h => `<button type="button" data-s="${h}" class="${tm.value === h ? 'on' : ''}">${h}</button>`).join('');
+}
+
+async function upd() {
+  if (!bar.value || !dat.value) return;
+  taken = (await (await fetch(`{% url 'slots' %}?barber=${bar.value}&date=${dat.value}`)).json()).taken;
+  if (taken.includes(tm.value)) tm.value = '';
+  drawSlots();
+}
+sl.onclick = e => { const x = e.target.closest('[data-s]'); if (x && !x.disabled) { tm.value = x.dataset.s; drawSlots(); } };
+bar.onchange = dat.onchange = upd;
+$('#bf').onsubmit = e => { if (!tm.value) { e.preventDefault(); toast(T.pick); } };
+drawSlots(); upd();
+</script>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="refresh" content="30">
+    <title>Заказы магазина</title>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<header class="header">
+    <a href="/" class="logo">BARBER<span>.</span></a>
+    <nav>
+        <a href="/zapisi/">Записи</a>
+        <a href="/shop/">Магазин</a>
+        <a href="/admin/">Админка</a>
+    </nav>
+</header>
+
+<section class="section orders">
+    <h2>Заказы магазина</h2>
+    <p class="muted">Всего заказов: {{ rows|length }}. Страница обновляется сама каждые 30 секунд.</p>
+
+    <div class="orders-list">
+                {% for r in rows %}
+        <div class="order-card {% if r.sent %}is-sent{% endif %}">
+            <div class="order-head">
+                <strong>Заказ № {{ r.id }}</strong>
+                {% if r.sent %}<span class="badge">✔ Отправлено</span>{% endif %}
+            </div>
+
+            <div class="order-body">
+                {% for label, value in r.fields %}
+                <p><b>{{ label }}:</b> {{ value }}</p>
+                {% endfor %}
+                {% if r.items %}
+                <p><b>Товары:</b></p>
+                {% for i in r.items %}
+                <p>• {{ i }}</p>
+                {% endfor %}
+                {% endif %}
+            </div>
+
+            <form method="post" action="{% url 'order_sent' r.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-sent">
+                    {% if r.sent %}Снять отметку{% else %}Отправлено{% endif %}
+                </button>
+            </form>
+        </div>
+        {% empty %}
+        <p class="muted">Пока заказов нет.</p>
+        {% endfor %}

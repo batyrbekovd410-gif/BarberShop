@@ -1,0 +1,77 @@
+{% load static %}<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AibaPeri</title>
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
+</head>
+<body>
+<header>
+  <b class="logo">✂ AIBAPERI</b>
+  {% if user.is_staff %}
+    <a href="/zapisi/" class="btn">Записи</a>
+    <a href="/zakazy/" class="btn">Заказы</a>
+    <a href="/admin/" class="btn">Админка</a>
+    <form method="post" action="/admin/logout/" style="display:inline">
+        {% csrf_token %}
+        <button type="submit" class="btn g">Выйти</button>
+    </form>
+{% else %}
+    <a href="/admin/login/?next=/zapisi/" class="btn">Вход</a>
+{% endif %}
+  {% block nav %}
+  <a href="#svc">{{ t.svc }}</a><a href="#team">{{ t.team }}</a><a href="#book">{{ t.book }}</a>
+  <a class="btn g" href="{% url 'shop' %}">🛍 {{ t.shop }}</a><a href="#cont">{{ t.cont }}</a>
+  {% endblock %}
+  <select id="lg">{% for code, label in langs %}<option value="{{ code }}" {% if code == lang %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <button class="g" id="th" type="button"></button>
+  <button id="cb" type="button">🛒 <span id="cc">{{ cart_count }}</span></button>
+</header>
+{% block content %}{% endblock %}
+<aside id="dr"></aside><div id="toast"></div>
+
+<script>
+const CSRF = '{{ csrf_token }}';
+const T = {cart:'{{ t.cart|escapejs }}', empty:'{{ t.empty|escapejs }}', tot:'{{ t.tot|escapejs }}', cur:'{{ t.cur|escapejs }}',
+  order:'{{ t.order|escapejs }}', nm:'{{ t.nm|escapejs }}', ph:'{{ t.ph|escapejs }}', addr:'{{ t.addr|escapejs }}',
+  close:'{{ t.close|escapejs }}', pick:'{{ t.pick|escapejs }}'};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+function toast(m) { const e = $('#toast'); e.textContent = m; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2400); }
+async function post(url, body) { return (await fetch(url, {method: 'POST', headers: {'X-CSRFToken': CSRF}, body})).json(); }
+
+function draw(c) {
+  $('#cc').textContent = c.count;
+  $('#dr').innerHTML = `<h3>${T.cart}</h3>` +
+    (c.items.map(i => `<div class="row"><span>${esc(i.name)}<br><span class="m">${i.price} ${T.cur}</span></span>
+      <span><button class="g" data-d="${i.id}">−</button> ${i.qty} <button class="g" data-a="${i.id}">+</button></span></div>`).join('')
+      || `<p class="m">${T.empty}</p>`) +
+    (c.items.length ? `<h3 style="margin:14px 0">${T.tot}: ${c.total} ${T.cur}</h3>
+      <form id="of"><input name="name" placeholder="${T.nm}" required><input name="phone" type="tel" placeholder="${T.ph}" required>
+      <input name="address" placeholder="${T.addr}" required><button class="wide">${T.order}</button></form>` : '') +
+    `<br><button class="g wide" id="cl" type="button">${T.close}</button>`;
+}
+fetch('{% url "api_cart" %}').then(r => r.json()).then(draw);
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'cb') $('#dr').classList.add('o');
+  else if (b.id === 'cl') $('#dr').classList.remove('o');
+  else if (b.id === 'th') { const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; localStorage.setItem('theme', n); b.textContent = n === 'dark' ? '☀' : '🌙'; }
+  else if (b.dataset.a) { draw(await post('/api/cart/add/' + b.dataset.a + '/')); if (b.dataset.n) toast('🛒 ' + b.dataset.n); }
+  else if (b.dataset.d) draw(await post('/api/cart/dec/' + b.dataset.d + '/'));
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'of') return;
+  e.preventDefault();
+  const j = await post('{% url "api_order" %}', new FormData(e.target));
+  if (j.ok) { draw({items: [], total: 0, count: 0}); $('#dr').classList.remove('o'); toast(j.msg); } else toast('⚠ ' + j.error);
+});
+$('#lg').onchange = e => location.href = '{% url "set_lang" "xx" %}'.replace('xx', e.target.value);
+$('#th').textContent = document.documentElement.dataset.theme === 'dark' ? '☀' : '🌙';
+{% for m in messages %}toast("{{ m|escapejs }}");{% endfor %}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

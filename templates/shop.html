@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block nav %}<a class="btn g" href="{% url 'index' %}">← {{ t.back }}</a>{% endblock %}
+{% block content %}
+<section style="padding-top:30px"><h2>{{ t.shop }}</h2><p class="sub">{{ t.shop2 }}</p>
+  <div class="tabs">
+    <button data-c="all">{{ t.allp }}</button>
+    <button class="g" data-c="perfume">{{ t.perf }}</button>
+    <button class="g" data-c="shampoo">{{ t.sham }}</button>
+  </div>
+  <div class="grid" id="gr">{% for p in products %}
+    <div class="card{% if p.image %} pc{% endif %}" data-c="{{ p.category }}">
+      {% if p.image %}<div class="ph"><img src="{{ p.image.url }}" alt="{{ p.name }}" loading="lazy">
+        <span class="bd">✦ {% if p.category == 'shampoo' %}{{ t.sham }}{% else %}{{ t.perf }}{% endif %}</span></div>
+      {% else %}<div class="e">{{ p.emoji }}</div>{% endif %}
+      <h3>{{ p.name }}</h3>
+      {% if p.l_desc %}<div class="m ds">{{ p.l_desc }}</div>{% endif %}
+      <div class="m">{{ p.volume }}</div>
+      <b>{{ p.price }} {{ t.cur }}</b>
+      <br><br><button data-a="{{ p.pk }}" data-n="{{ p.name }}">{{ t.add }}</button>
+    </div>
+  {% endfor %}</div>
+</section>
+<footer>© 2026 AibaPeri</footer>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('g', x !== b));
+  document.querySelectorAll('#gr .card').forEach(c => c.style.display = (b.dataset.c === 'all' || c.dataset.c === b.dataset.c) ? '' : 'none');
+});
+</script>
+{% endblock %}
